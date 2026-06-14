@@ -1,3 +1,40 @@
+[project]
+name = "vizard"
+version = "0.1.0"
+description = "Vizard — real-time face swap; a fork and modernization of Deep-Live-Cam (AGPL-3.0)."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "cv2-enumerate-cameras==1.1.15",
+    "insightface==0.7.3",
+    "numpy>=1.23.5,<2",
+    "onnx==1.18.0",
+    "onnxruntime-gpu==1.23.2 ; sys_platform != 'darwin'",
+    "onnxruntime-silicon==1.16.3 ; platform_machine == 'arm64' and sys_platform == 'darwin'",
+    "opencv-python==4.10.0.84",
+    "opennsfw2==0.10.2",
+    "pillow==12.1.1",
+    "protobuf==4.25.1",
+    "psutil==5.9.8",
+    "pygrabber>=0.2 ; sys_platform == 'win32'",
+    "pyside6>=6.7,<7",
+    "tensorflow>=2.15.0 ; python_full_version < '3.13' and sys_platform == 'darwin'",
+    "tensorflow>=2.15.0 ; sys_platform != 'darwin'",
+    "tqdm>=4.65.0",
+    "typing-extensions>=4.8.0",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "nvidia-cublas-cu12>=12.9.2.10",
+    "nvidia-cuda-nvrtc-cu12>=12.9.86",
+    "nvidia-cuda-runtime-cu12>=12.9.79",
+    "nvidia-cudnn-cu12>=9.23.1.3",
+]
+
+# DLC is a script app (run.py + modules/), not a buildable wheel.
+[tool.uv]
+package = false
+
 [tool.ruff]
 target-version = "py310"
 
