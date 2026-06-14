@@ -1,7 +1,12 @@
-<h1 align="center">Deep-Live-Cam 2.1.6</h1>
+<h1 align="center">Vizard</h1>
 
 <p align="center">
   Real-time face swap and video deepfake with a single click and only a single image.
+</p>
+
+<p align="center">
+  <em>A fork and modernization of <a href="https://github.com/hacksider/Deep-Live-Cam">Deep-Live-Cam</a> by hacksider (AGPL-3.0).
+  See <a href="CHANGES.md">CHANGES.md</a> for modifications and <a href="CREDITS.md">CREDITS.md</a> for attribution.</em>
 </p>
 
 <p align="center">

@@ -17,6 +17,36 @@ from insightface.app import FaceAnalysis
 from modules.processors.frame.face_swapper import _fast_paste_back
 from modules import platform_info
 
+# --- Headless mode (no camera): feed a fixed 1080p frame from an image. ---
+# Opt-in via env so the camera path below is unchanged by default:
+#   VIZARD_BENCH_IMAGE=/path/face.jpg  -> benchmark without a webcam
+#   VIZARD_DET_THRESH=0.2              -> lower SCRFD thr (synthetic faces score low)
+_BENCH_IMAGE = os.environ.get("VIZARD_BENCH_IMAGE")
+_DET_THRESH = float(os.environ.get("VIZARD_DET_THRESH", "0.5"))
+
+def _to_1080p(img):
+    h, w = img.shape[:2]
+    s = min(1920 / w, 1080 / h)
+    nw, nh = int(w * s), int(h * s)
+    canvas = np.zeros((1080, 1920, 3), dtype=np.uint8)
+    y, x = (1080 - nh) // 2, (1920 - nw) // 2
+    canvas[y:y + nh, x:x + nw] = cv2.resize(img, (nw, nh))
+    return canvas
+
+class _ImageCam:
+    """Headless drop-in for cv2.VideoCapture: yields one fixed 1080p frame."""
+    def __init__(self, path):
+        img = cv2.imread(path)
+        if img is None:
+            sys.exit(f"VIZARD_BENCH_IMAGE not readable: {path}")
+        self._frame = _to_1080p(img)
+    def set(self, *a, **k):
+        return True
+    def read(self):
+        return True, self._frame.copy()
+    def release(self):
+        pass
+
 platform_info.print_banner()
 
 # Pick providers based on what's actually available on this machine.
@@ -34,7 +64,7 @@ fa = FaceAnalysis(
     providers=_providers,
     allowed_modules=["detection", "recognition", "landmark_2d_106"],
 )
-fa.prepare(ctx_id=0, det_size=(640, 640))
+fa.prepare(ctx_id=0, det_size=(640, 640), det_thresh=_DET_THRESH)
 swap_model = insightface.model_zoo.get_model(
     "models/inswapper_128.onnx",
     providers=_providers,
@@ -45,8 +75,11 @@ aimg_dummy = np.empty((face_size, face_size, 3), dtype=np.uint8)
 # --- Camera setup ---
 # Windows: DirectShow explicit for MJPEG 1080p60 support.
 # macOS/Linux: default backend (AVFoundation / V4L2).
-print("Opening camera at 1080p60 MJPEG...")
-if sys.platform == "win32":
+print("Opening camera at 1080p60 MJPEG..." if not _BENCH_IMAGE
+      else f"Headless: looping 1080p frame from {_BENCH_IMAGE}")
+if _BENCH_IMAGE:
+    cap = _ImageCam(_BENCH_IMAGE)
+elif sys.platform == "win32":
     cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 else:
     cap = cv2.VideoCapture(0)
